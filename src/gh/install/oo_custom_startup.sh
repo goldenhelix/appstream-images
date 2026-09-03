@@ -35,21 +35,6 @@ START_COMMAND="/usr/bin/desktopeditors --lock-portals"
 echo "Starting OnlyOffice with command: $START_COMMAND $ARGS"
 eval "$START_COMMAND $ARGS"
 
-# xfce4-session refuses a shutdown request until it leaves its startup phase,
-# and xfce4-session-logout then blocks on a modal error dialog that nothing can
-# dismiss, leaving the container alive with the session still up.
-wait_for_session_idle() {
-    for _ in $(seq 1 120); do
-        state=$(dbus-send --session --print-reply \
-                  --dest=org.xfce.SessionManager /org/xfce/SessionManager \
-                  org.xfce.Session.Manager.GetState 2>/dev/null \
-                  | awk '/uint32/ {print $NF}')
-        [ "$state" = "1" ] && return 0
-        sleep 0.5
-    done
-    echo "Session manager never reached idle; requesting logout anyway"
-}
-
 # Only do process monitoring if env variable is set
 if [ -n "$MONITOR_PROCESS" ]; then
     echo "Entering process monitoring loop"
@@ -60,8 +45,7 @@ if [ -n "$MONITOR_PROCESS" ]; then
         if ! pgrep -x $PGREP > /dev/null
         then
             echo "Application not found, terminating xfce4 session"
-            wait_for_session_idle
-            xfce4-session-logout --logout --fast
+            /dockerstartup/session_logout.sh
             break
         fi
         sleep 0.5

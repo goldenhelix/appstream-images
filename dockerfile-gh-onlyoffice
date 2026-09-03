@@ -1,3 +1,5 @@
+# build_onlyoffice.sh passes a dated tag. The :latest default is only a
+# fallback for a manual docker build.
 ARG BASE_IMAGE="registry.goldenhelix.com/public/ghdesktop-office-web:latest"
 FROM $BASE_IMAGE AS base_layer
 
