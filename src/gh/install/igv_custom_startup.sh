@@ -4,9 +4,25 @@ set -ex
 # Wait for the desktop to be ready
 /usr/bin/desktop_ready
 
-for f in $HOME/Desktop/*.desktop; do 
+for f in $HOME/Desktop/*.desktop; do
     chmod +x "$f"; gio set -t string "$f" metadata::xfce-exe-checksum "$(sha256sum "$f" | awk '{print $1}')"
 done
+
+# Persist IGV's per-user state in the user's private Documents folder. $HOME
+# is recreated with each container, so without this every session started
+# from defaults. IGV (2.x and 3.x alike) keeps:
+#   ~/igv   prefs.properties (all settings), cached genomes, autosaved sessions
+#   ~/.igv  java_arguments (JVM options, e.g. the memory limit)
+# Both are symlinked into IGVUserData, which IGV 2.x and 3.x share, as they
+# share ~/igv on a desktop install.
+set +e
+IGV_USER_DATA=$HOME/Workspace/Documents/$USERNAME/IGVUserData
+mkdir -p "$IGV_USER_DATA/igv" "$IGV_USER_DATA/.igv"
+if [ -d "$IGV_USER_DATA" ]; then
+    ln -s "$IGV_USER_DATA/igv" $HOME/igv
+    ln -s "$IGV_USER_DATA/.igv" $HOME/.igv
+fi
+set -e
 
 # Set default arguments and allow override via APP_ARGS env variable
 DEFAULT_ARGS=""
@@ -15,13 +31,11 @@ ARGS=${APP_ARGS:-$DEFAULT_ARGS}
 # Define the IGV start command
 START_COMMAND="/opt/igv/igv.sh"
 
-# Launch IGV
+# Launch IGV. igv.sh runs java as a child rather than exec'ing it, so the
+# launcher's PID lives exactly as long as IGV does.
 echo "Starting IGV Genome Browser with command: $START_COMMAND $ARGS"
 eval "$START_COMMAND $ARGS" &
-
-# Store the PID of the java process
-sleep 3
-IGV_PID=$(pgrep -f "java.*igv")
+IGV_PID=$!
 
 # Only do process monitoring if env variable is set
 if [ -n "$MONITOR_PROCESS" ]; then
@@ -29,11 +43,10 @@ if [ -n "$MONITOR_PROCESS" ]; then
     set +x
     while true
     do
-        # Check if the java process for IGV is still running
-        if ! ps -p $IGV_PID > /dev/null
+        if ! kill -0 $IGV_PID 2>/dev/null
         then
             echo "IGV application not found, terminating xfce4 session"
-            xfce4-session-logout --logout --fast
+            /dockerstartup/session_logout.sh
             break
         fi
         sleep 1
