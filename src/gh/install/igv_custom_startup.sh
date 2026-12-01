@@ -24,8 +24,17 @@ if [ -d "$IGV_USER_DATA" ]; then
 fi
 set -e
 
-# Set default arguments and allow override via APP_ARGS env variable
-DEFAULT_ARGS=""
+# Open the genome matching the workspace's assembly. IGV saves whichever
+# genome is loaded as its default on exit, so a GRCh 38 workspace is set
+# explicitly too; otherwise a GRCh 37 session would leave later ones on hg19.
+# With no assembly set, IGV opens the user's saved default.
+case "$GH_WORKSPACE_ASSEMBLY" in
+    GRCh_37*) DEFAULT_ARGS="-g hg19" ;;
+    GRCh_38*) DEFAULT_ARGS="-g hg38" ;;
+    *)        DEFAULT_ARGS="" ;;
+esac
+
+# Allow overriding the default arguments via the APP_ARGS env variable
 ARGS=${APP_ARGS:-$DEFAULT_ARGS}
 
 # Define the IGV start command
