@@ -30,6 +30,10 @@ RUN mkdir -p /opt/igv \
 # Expose the bundled JDK on PATH for any tooling that shells out to `java`.
 ENV PATH="/opt/igv/jdk-21/bin:${PATH}"
 
+# Workspace-aware launcher: persists settings, picks the assembly's genome.
+COPY ./src/gh/install/igv_launch.sh /opt/igv/igv_launch.sh
+RUN chmod 755 /opt/igv/igv_launch.sh
+
 COPY ./src/gh/install/igv_custom_startup.sh $STARTUPDIR/custom_startup.sh
 RUN chmod +x $STARTUPDIR/custom_startup.sh \
     && chmod 755 $STARTUPDIR/custom_startup.sh
