@@ -3,7 +3,7 @@
 # monitored application, so the container exits when the user closes it.
 #
 # Override the base with BASE_TAG=<yymmdd>, e.g. to rebuild an older image:
-#   BASE_TAG=260831 ./build_onlyoffice.sh
+#   BASE_TAG=260903 ./build_onlyoffice.sh
 
 set -euo pipefail
 
@@ -12,7 +12,7 @@ DAY=$(date +'%y%m%d')
 
 # Pin a dated base rather than tracking :latest, so a rebuild of this image is
 # reproducible and it is clear which base a given onlyoffice image carries.
-BASE_TAG="${BASE_TAG:-260903}"
+BASE_TAG="${BASE_TAG:-261017}"
 BASE="${REGISTRY}/ghdesktop-office-web:${BASE_TAG}"
 
 # The OnlyOffice version is whatever the base image installed: its installer
